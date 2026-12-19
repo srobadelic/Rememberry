@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.zip
+__pycache__/
+# Downloaded by npm run fetch-transcriber (checked against tools/transcriber.lock.json)
+src/vendor/ort/*.wasm
+src/vendor/whisper/*/
+_to_delete/
+.env
+src/vendor/transformers/transformers.js

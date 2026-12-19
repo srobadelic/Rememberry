@@ -1,0 +1,53 @@
+# Rememberry with Docker Compose.
+#
+# Local only (http://localhost:8080):
+#   docker compose up -d --build
+#
+# Public with HTTPS (needs a DNS name pointing at your public IP, and ports
+# 80 and 443 forwarded on the router to this host). Put these in a .env file:
+#   RB_DOMAIN=rememberry.example.org
+# then:
+#   docker compose --profile public up -d --build
+
+services:
+  rememberry:
+    build:
+      context: .
+      args:
+        TRANSCRIBER: ${RB_TRANSCRIBER:-yes}
+    image: rememberry:0.5.0
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - ${RB_CONFIG_FILE:-./src/rememberry.config.js}:/usr/share/nginx/html/rememberry.config.js:ro
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      # Bound to this machine only. In public mode, people reach it through Caddy.
+      - "127.0.0.1:8080:8080"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["public"]
+    restart: unless-stopped
+    depends_on: [rememberry]
+    environment:
+      RB_DOMAIN: ${RB_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/container/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  caddy_data:
+  caddy_config:

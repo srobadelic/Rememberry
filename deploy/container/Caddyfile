@@ -1,0 +1,24 @@
+# HTTPS front door for Rememberry. Caddy gets and renews a Let's Encrypt
+# certificate for RB_DOMAIN automatically. Ports 80 and 443 must reach this
+# container from the internet (80 is needed for certificate checks).
+{$RB_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Optional: require a password before anyone can open the editor.
+	# Make a hash with:  docker compose run --rm caddy caddy hash-password
+	# then uncomment and fill in:
+	# basic_auth {
+	# 	faculty <hash>
+	# }
+
+	# Optional: only allow your own networks (replace with your ranges).
+	# @outside not remote_ip 203.0.113.0/24 198.51.100.7
+	# respond @outside "Not available" 403
+
+	reverse_proxy rememberry:8080
+}

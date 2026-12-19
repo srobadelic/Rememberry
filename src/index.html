@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The server should also send this policy as a header, with frame-ancestors. See deploy/. -->
+<!-- 'wasm-unsafe-eval' lets the on-device speech model compile WebAssembly (not JavaScript eval). connect-src 'self' lets it read its own model files from this site only. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; child-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rememberry: flashcards and practice for Canvas</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="img/rememberry.svg" type="image/svg+xml">
+<script src="rememberry.config.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/theme-boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#editor">Skip to the item editor</a>
+
+<header class="app-header">
+  <div class="header-top">
+    <div class="brand">
+      <span class="berry-badge"><img src="img/rememberry.svg" alt="" width="46" height="46"></span>
+      <div>
+        <p class="brand-name">Rememberry</p>
+        <p class="brand-tag">Flashcards and practice checks for Canvas</p>
+      </div>
+    </div>
+    <div class="appearance" id="appearance-wrap">
+      <label for="opt-appearance">Appearance</label>
+      <select id="opt-appearance">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <nav class="toolbar" aria-label="Project">
+      <button type="button" class="btn btn-ghost" id="btn-new">New</button>
+      <button type="button" class="btn btn-ghost" id="btn-open">Open project</button>
+      <input type="file" id="file-open" accept=".json,application/json" hidden>
+      <button type="button" class="btn btn-ghost" id="btn-save">Save project</button>
+      <button type="button" class="btn btn-cta" id="btn-export">Export for Canvas</button>
+    </nav>
+  </div>
+  <ol class="steps" aria-label="How it works">
+    <li><span class="step-num">1</span> Build your activity</li>
+    <li><span class="step-num">2</span> Preview it as a student</li>
+    <li><span class="step-num">3</span> Export to Canvas</li>
+  </ol>
+</header>
+
+<p class="storage-note" id="storage-note">
+  <span id="storage-text">Your draft is kept in this browser only.</span>
+  <label class="inline-check"><input type="checkbox" id="opt-autosave"> Keep a draft in this browser</label>
+  <button type="button" class="btn btn-small" id="btn-clear-draft">Clear saved draft</button>
+</p>
+
+<div class="status" id="status" role="status" aria-live="polite"></div>
+
+<main class="layout">
+  <section class="panel" aria-labelledby="h-activity">
+    <h2 id="h-activity">Activity</h2>
+    <div class="field">
+      <label for="f-title">Title <span class="req">(required)</span></label>
+      <input type="text" id="f-title" maxlength="150" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="f-desc">Instructions for students (optional)</label>
+      <textarea id="f-desc" rows="2" maxlength="1000"></textarea>
+    </div>
+    <fieldset class="field">
+      <legend>Mode</legend>
+      <div class="radio-row"><input type="radio" name="mode" id="f-mode-practice" value="practice"><label for="f-mode-practice">Practice: marks complete in Canvas, no score</label></div>
+      <div class="radio-row"><input type="radio" name="mode" id="f-mode-graded" value="graded"><label for="f-mode-graded">Graded: sends a score to Canvas</label></div>
+      <p class="help" id="graded-help">Scores are calculated in the student's browser, as with all SCORM activities. Use graded mode for low-stakes work only.</p>
+    </fieldset>
+    <div class="field" id="pass-field">
+      <label for="f-pass">Passing score (%)</label>
+      <input type="number" id="f-pass" min="0" max="100" step="1" inputmode="numeric">
+    </div>
+    <fieldset class="field">
+      <legend>Options</legend>
+      <div class="check-row"><input type="checkbox" id="f-shuffle-items"><label for="f-shuffle-items">Shuffle item order</label></div>
+      <div class="check-row"><input type="checkbox" id="f-shuffle-choices"><label for="f-shuffle-choices">Shuffle answer choices</label></div>
+      <div class="check-row"><input type="checkbox" id="f-retry"><label for="f-retry">Let students start again</label></div>
+    </fieldset>
+
+    <h2 id="h-items">Items <span class="count" id="item-count"></span></h2>
+    <div class="add-grid" role="group" aria-labelledby="h-add">
+      <p id="h-add" class="sub">Add an item</p>
+      <button type="button" class="tile" data-add="flashcard"><span class="tile-title">Flashcard</span><span class="tile-desc">Prompts and answers students flip</span></button>
+      <button type="button" class="tile" data-add="mc"><span class="tile-title">Multiple choice</span><span class="tile-desc">One correct answer</span></button>
+      <button type="button" class="tile" data-add="tf"><span class="tile-title">True / false</span><span class="tile-desc">Check a statement</span></button>
+      <button type="button" class="tile" data-add="multi"><span class="tile-title">Choose multiple</span><span class="tile-desc">Select every correct answer</span></button>
+      <button type="button" class="tile" data-add="fill"><span class="tile-title">Fill in the blank</span><span class="tile-desc">Students type a short answer</span></button>
+      <button type="button" class="tile" data-add="match"><span class="tile-title">Matching</span><span class="tile-desc">Pair terms, steps or ideas</span></button>
+      <button type="button" class="tile tile-wide" id="btn-import"><span class="tile-title">Paste a list of flashcards</span><span class="tile-desc">From a spreadsheet or another flashcard tool</span></button>
+    </div>
+    <ol class="item-list" id="item-list" aria-labelledby="h-items"></ol>
+  </section>
+
+  <section class="panel" id="editor" aria-labelledby="h-editor" tabindex="-1">
+    <h2 id="h-editor">Edit item</h2>
+    <div class="symbols" role="toolbar" aria-label="Insert symbol" id="symbols"></div>
+    <div id="editor-body"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-preview">
+    <h2 id="h-preview">Student preview</h2>
+    <div class="toolbar">
+      <button type="button" class="btn" id="btn-preview-item">Preview this item</button>
+      <button type="button" class="btn" id="btn-preview-all">Preview whole activity</button>
+    </div>
+    <div class="preview-wrap" id="preview-wrap"><p class="empty">The preview shows the activity exactly as students will see it.</p></div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <p>Rememberry <span id="app-version"></span>. Open source under the MIT License. Your flashcards and activity editing stay in your browser.</p>
+  <p><a id="feedback-support" class="support-link" href="#support-info">Feedback &amp; support</a></p>
+  <details id="support-info">
+    <summary>What to include in a support request</summary>
+    <p>Describe what you were trying to do, what happened, and which browser you used. Leave out student information.</p>
+  </details>
+</footer>
+
+<dialog id="dlg-import" aria-labelledby="dlg-import-title">
+  <form method="dialog" id="import-form">
+    <h2 id="dlg-import-title">Paste a list of flashcards</h2>
+    <p>One card per line. Separate the front and back with a tab, <code>::</code> or <code> | </code>. Lists copied from a spreadsheet or exported from most flashcard tools use tabs already.</p>
+    <label for="import-text">Cards</label>
+    <textarea id="import-text" rows="10" spellcheck="false"></textarea>
+    <p class="help" id="import-result" aria-live="polite"></p>
+    <div class="toolbar">
+      <button type="button" class="btn btn-primary" id="import-go">Add cards</button>
+      <button type="button" class="btn" id="import-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <form method="dialog">
+    <h2 id="dlg-confirm-title">Are you sure?</h2>
+    <p id="dlg-confirm-text"></p>
+    <div class="toolbar">
+      <button type="button" class="btn btn-primary" id="confirm-yes">Yes</button>
+      <button type="button" class="btn" id="confirm-no">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-problems" aria-labelledby="dlg-problems-title">
+  <form method="dialog">
+    <h2 id="dlg-problems-title">Fix these before exporting</h2>
+    <ul id="problem-list" class="problem-list"></ul>
+    <div class="toolbar">
+      <button type="button" class="btn btn-primary" id="problems-close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/media.js"></script>
+<script src="js/languages.js"></script>
+<script src="js/model.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/scorm.js"></script>
+<script src="js/import.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/transcribe.js"></script>
+<script src="js/player-assets.js"></script>
+<script src="js/app.js"></script>
+<script src="js/support.js"></script>
+</body>
+</html>

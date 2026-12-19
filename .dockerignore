@@ -1,0 +1,12 @@
+.git
+.gitignore
+node_modules
+_to_delete
+*.zip
+*.docx
+.env
+**/__pycache__
+.DS_Store
+# The old English-only speech model is no longer used.
+src/vendor/whisper/whisper-base.en
+src/vendor/transformers/transformers.js

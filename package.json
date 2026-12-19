@@ -1,0 +1,16 @@
+{
+  "name": "rememberry",
+  "version": "0.5.0",
+  "description": "Open-source flashcard and practice-check builder that exports SCORM 1.2 packages for Canvas. Runs entirely in the browser.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs --check && node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8080 --directory src",
+    "fetch-transcriber": "node tools/fetch-transcriber.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
